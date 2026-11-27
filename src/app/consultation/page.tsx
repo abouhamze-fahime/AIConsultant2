@@ -11,6 +11,8 @@ export const metadata: Metadata = {
 
 export default async function ConsultationPage() {
   await connection();
+  const config = getConsultationConfig();
+  const mode = config?.mode ?? (process.env.SITE_ENV === "production" ? "unavailable" : "preview");
 
   return (
     <section className="section section--canvas">
@@ -20,7 +22,7 @@ export default async function ConsultationPage() {
           <h1 id="consultation-title">{consultationLabel}</h1>
           <p className="lead">{consultationNote} Tell me a little about your business and the challenge you’d like to explore.</p>
         </div>
-        <ConsultationForm databaseEnabled={Boolean(getConsultationConfig())} />
+        <ConsultationForm mode={mode} />
       </div>
     </section>
   );

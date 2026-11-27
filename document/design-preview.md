@@ -50,8 +50,10 @@ Inter and Work Sans are bundled with their Open Font License notices under `src/
 
 ## Supabase test integration
 
-The consultation form supports database saves from the loopback site in `SITE_ENV=local`. The [migration](../supabase/migrations/20261127000100_consultation_workflow.sql) follows Document 13 for the consultation table, pending notification jobs and the atomic submission function. Notification dispatch and production rate limiting remain pending.
+The consultation form supports database saves from the loopback site in `SITE_ENV=local`. The [migration](../supabase/migrations/20261127000100_consultation_workflow.sql) follows Document 13 for the consultation table, pending notification jobs and the atomic submission function. Notification dispatch remains pending.
 
 The production build, ESLint and TypeScript passed. The migration ran in isolated PostgreSQL with Supabase roles. A local HTTP fixture drove the actual Next.js route and SDK against that database. It verified RLS and grants, request validation, a save and queue row in one transaction, duplicate retries, changed-payload conflicts and recovery after a lost response. An intentionally failed queue insert rolled back the request. Chrome submitted a fictional request through the form, displayed the saved state and produced one request and one job.
 
 After configuring `.env.local`, the development server on port 3000 returned HTTP 202 for a fictional submission. A separate Supabase read verified one matching row in `consultation_requests` and one in `notification_jobs`.
+
+The public form uses the configured HTTPS origin in `SITE_ENV=production`. An isolated PostgreSQL and TLS fixture verified saves, same-key retries, origin rejection, the client and global rate limits, private grants, and failure before persistence when the limiter is unavailable. The build, lint and type check passed. Deploy the code and apply [the rate-limit migration](../supabase/migrations/20261127000200_consultation_rate_limits.sql) before verifying the public Ubuntu site.

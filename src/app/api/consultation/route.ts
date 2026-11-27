@@ -8,10 +8,12 @@ const validKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-
 const jsonType = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i;
 const unconfirmed = "We couldn’t confirm whether your request was saved. Please try again. Your details are still here.";
 
-function respond(body: object, status: number) {
+function respond(body: object, status: number, retryAfter?: number) {
+  const headers = new Headers({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
+  if (retryAfter !== undefined) headers.set("Retry-After", String(retryAfter));
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+    headers,
   });
 }
 
@@ -41,9 +43,10 @@ async function readBody(request: Request) {
 
 export async function POST(request: Request) {
   const config = getConsultationConfig();
-  if (!config) return respond({ status: "unavailable", message: "The consultation test database is unavailable." }, 503);
+  const unavailable = "The consultation service is temporarily unavailable. Please try again.";
+  if (!config) return respond({ status: "unavailable", message: unavailable }, 503);
   if (request.headers.get("origin") !== config.origin) {
-    return respond({ status: "invalid", message: "Open the site at its configured local URL and try again." }, 403);
+    return respond({ status: "invalid", message: "Open the consultation form at the site’s configured address and try again." }, 403);
   }
 
   const encoding = request.headers.get("content-encoding")?.toLowerCase() ?? "identity";
@@ -73,19 +76,26 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await saveConsultation(config, input.data, key);
+    // Nginx overwrites this header before forwarding to the loopback listener.
+    const result = await saveConsultation(config, input.data, key, request.headers.get("x-consultation-client-ip"));
     if (result.status === "saved") {
       return respond({
         ok: true,
         status: "saved",
         notification: "delayed",
         duplicate: result.duplicate,
-        message: "Your sample request was saved to Supabase.",
+        message: config.mode === "production"
+          ? "Thank you. Your consultation request has been saved."
+          : "Your sample request was saved to Supabase.",
       }, 202);
     }
     if (result.status === "conflict") {
       return respond({ status: "conflict", message: "This request key was already used. Check your details and submit again." }, 409);
     }
+    if (result.status === "rate-limited") {
+      return respond({ status: "rate-limited", message: "Too many consultation requests. Please try again later." }, 429, result.retryAfter);
+    }
+    if (result.status === "unavailable") return respond({ status: "unavailable", message: unavailable }, 503);
   } catch {
     // A timeout or failed connection can leave the outcome uncertain.
   }

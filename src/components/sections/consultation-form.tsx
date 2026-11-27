@@ -14,17 +14,18 @@ type FormStatus =
 
 const retryMessage = "We couldn’t confirm whether your request was saved. Please try again. Your details are still here.";
 
-export function ConsultationForm({ databaseEnabled }: { databaseEnabled: boolean }) {
+export function ConsultationForm({ mode }: { mode: "preview" | "local" | "production" | "unavailable" }) {
   const [status, setStatus] = useState<FormStatus>({ state: "idle" });
   const attempt = useRef<{ key: string; body: string } | null>(null);
   const pending = useRef(false);
   const fields = status.state === "invalid" ? status.fields : undefined;
-  const locked = status.state === "pending" || status.state === "unconfirmed" || status.state === "saved";
+  const locked = mode === "unavailable" || status.state === "pending" || status.state === "unconfirmed" || status.state === "saved";
+  const buttonLabel = mode === "preview" ? "Check sample form" : mode === "local" ? "Save sample request" : "Send request";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current || status.state === "saved") return;
-    if (!databaseEnabled) {
+    if (mode === "unavailable" || pending.current || status.state === "saved") return;
+    if (mode === "preview") {
       setStatus({ state: "checked", message: "Your sample form passed validation. The entries stay in this tab." });
       return;
     }
@@ -52,10 +53,14 @@ export function ConsultationForm({ databaseEnabled }: { databaseEnabled: boolean
         return;
       }
       const canStartAgain = result.status === "conflict"
-        || (!retrying && ["invalid", "unavailable"].includes(result.status));
+        || (!retrying && ["invalid", "unavailable", "rate-limited"].includes(result.status));
       if (canStartAgain && typeof result.message === "string") {
         setStatus({ state: "invalid", message: result.message, fields: result.fields });
         attempt.current = null;
+        return;
+      }
+      if (retrying && result.status === "rate-limited") {
+        setStatus({ state: "unconfirmed", message: "Please wait before retrying. Your details are still here." });
         return;
       }
     } catch {
@@ -73,16 +78,20 @@ export function ConsultationForm({ databaseEnabled }: { databaseEnabled: boolean
       id="consultation-form"
       method="post"
       aria-labelledby="consultation-title"
-      aria-describedby="preview-note"
+      aria-describedby={mode === "production" ? undefined : "preview-note"}
       onSubmit={handleSubmit}
       onChange={() => {
         if (!locked) setStatus({ state: "idle" });
       }}
       tabIndex={-1}
     >
-      <p className="preview-note" id="preview-note">{databaseEnabled
-        ? "Supabase test mode is enabled. Use fictional details to try saving a request."
-        : "This is a design preview. Use sample details to try the form."}</p>
+      {mode !== "production" && (
+        <p className="preview-note" id="preview-note">
+          {mode === "local" && "Supabase test mode is enabled. Use fictional details to try saving a request."}
+          {mode === "preview" && "This is a design preview. Use sample details to try the form."}
+          {mode === "unavailable" && "The consultation form is temporarily unavailable."}
+        </p>
+      )}
       <fieldset className="form-fields" disabled={locked}>
         <legend className="form-help">Fields marked * are required.</legend>
         <div className="form-field">
@@ -119,9 +128,9 @@ export function ConsultationForm({ databaseEnabled }: { databaseEnabled: boolean
           {fields?.website && <span className="form-help" id="website-error">{fields.website}</span>}
         </div>
       </fieldset>
-      <p className="form-help">See how test entries are handled in the <Link href="/privacy" className="text-link">privacy notice</Link>.</p>
-      <button className="button" type="submit" disabled={status.state === "pending" || status.state === "saved"}>
-        {status.state === "pending" ? "Saving sample…" : databaseEnabled ? "Save sample request" : "Check sample form"}
+      <p className="form-help">See how your entries are handled in the <Link href="/privacy" className="text-link">privacy notice</Link>.</p>
+      <button className="button" type="submit" disabled={mode === "unavailable" || status.state === "pending" || status.state === "saved"}>
+        {status.state === "pending" ? "Saving request…" : buttonLabel}
       </button>
       <p className="form-status" role="status">{"message" in status ? status.message : ""}</p>
     </form>
