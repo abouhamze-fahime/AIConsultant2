@@ -42,6 +42,7 @@ Inter and Work Sans are bundled with their Open Font License notices under `src/
 ## Verification
 
 - `npm.cmd run check` passed with Node.js 24.22.3. It ran ESLint, TypeScript and the Next.js production build.
+- On Windows, `npm.cmd run dev` reproduced a `spawn EPERM` failure in the Next.js CLI. The in-process launcher was verified with the workspace's Node.js 22.13.0. All five pages, the custom 404, CSS, JavaScript and the homepage photo responded as expected on port 3000.
 - Local Chrome checks covered all six page views at 320, 360, 768, 1024 and 1440 CSS pixels. The five site pages returned HTTP 200, and an unknown URL returned HTTP 404. Every page view had one H1, a direct consultation link, no horizontal overflow and noindex metadata.
 - The 360 × 800 homepage showed the brand, audience, benefit and consultation action in the first screen. The mobile menu, Escape focus return, FAQ disclosures and photo loading passed. The Services CTA opened the form directly. Invalid fields blocked the sample check, and valid sample entries stayed in the browser.
 - [Desktop homepage](preview/home-desktop.png), [mobile homepage](preview/home-mobile.png), and [desktop Services](preview/services-desktop.png) show the local production build.
