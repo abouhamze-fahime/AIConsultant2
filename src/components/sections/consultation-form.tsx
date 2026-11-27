@@ -1,65 +1,129 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
+import type { ConsultationInput } from "@/features/consultation/schema";
+import { teamSizes } from "@/features/consultation/team-sizes";
 
-const teamSizes = ["1–4", "5–10", "11–25", "26–50", "51+"];
+type FieldErrors = Partial<Record<keyof ConsultationInput, string>>;
+type FormStatus =
+  | { state: "idle" | "pending" }
+  | { state: "checked" | "saved" | "unconfirmed"; message: string }
+  | { state: "invalid"; message: string; fields?: FieldErrors };
 
-export function ConsultationForm() {
-  const [checked, setChecked] = useState(false);
+const retryMessage = "We couldn’t confirm whether your request was saved. Please try again. Your details are still here.";
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+export function ConsultationForm({ databaseEnabled }: { databaseEnabled: boolean }) {
+  const [status, setStatus] = useState<FormStatus>({ state: "idle" });
+  const attempt = useRef<{ key: string; body: string } | null>(null);
+  const pending = useRef(false);
+  const fields = status.state === "invalid" ? status.fields : undefined;
+  const locked = status.state === "pending" || status.state === "unconfirmed" || status.state === "saved";
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setChecked(true);
+    if (pending.current || status.state === "saved") return;
+    if (!databaseEnabled) {
+      setStatus({ state: "checked", message: "Your sample form passed validation. The entries stay in this tab." });
+      return;
+    }
+
+    if (!attempt.current) {
+      attempt.current = {
+        key: crypto.randomUUID(),
+        body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))),
+      };
+    }
+    const retrying = status.state === "unconfirmed";
+    pending.current = true;
+    setStatus({ state: "pending" });
+
+    try {
+      const response = await fetch("/api/consultation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.key },
+        body: attempt.current.body,
+      });
+      const result = await response.json();
+      if (response.status === 202 && result.ok === true && result.status === "saved") {
+        setStatus({ state: "saved", message: result.message });
+        attempt.current = null;
+        return;
+      }
+      const canStartAgain = result.status === "conflict"
+        || (!retrying && ["invalid", "unavailable"].includes(result.status));
+      if (canStartAgain && typeof result.message === "string") {
+        setStatus({ state: "invalid", message: result.message, fields: result.fields });
+        attempt.current = null;
+        return;
+      }
+    } catch {
+      // Retain the same key and data in case the database saved the request.
+    } finally {
+      pending.current = false;
+    }
+
+    setStatus({ state: "unconfirmed", message: retryMessage });
   }
 
   return (
     <form
       className="consultation-form"
       id="consultation-form"
+      method="post"
       aria-labelledby="consultation-title"
       aria-describedby="preview-note"
       onSubmit={handleSubmit}
-      onChange={() => setChecked(false)}
+      onChange={() => {
+        if (!locked) setStatus({ state: "idle" });
+      }}
       tabIndex={-1}
     >
-      <p className="preview-note" id="preview-note">This is a design preview. Use sample details to try the form.</p>
-      <fieldset className="form-fields">
+      <p className="preview-note" id="preview-note">{databaseEnabled
+        ? "Supabase test mode is enabled. Use fictional details to try saving a request."
+        : "This is a design preview. Use sample details to try the form."}</p>
+      <fieldset className="form-fields" disabled={locked}>
         <legend className="form-help">Fields marked * are required.</legend>
         <div className="form-field">
           <label htmlFor="contact-name">Name *</label>
-          <input id="contact-name" autoComplete="name" maxLength={100} placeholder="Your full name" required />
+          <input id="contact-name" name="name" autoComplete="name" maxLength={120} placeholder="Your full name" aria-invalid={Boolean(fields?.name) || undefined} aria-describedby={fields?.name ? "name-error" : undefined} required />
+          {fields?.name && <span className="form-help" id="name-error">{fields.name}</span>}
         </div>
         <div className="form-field">
           <label htmlFor="work-email">Work email *</label>
-          <input id="work-email" type="email" autoComplete="email" maxLength={254} placeholder="you@company.com" aria-describedby="email-help" required />
-          <span className="form-help" id="email-help">You can also use a personal email address.</span>
+          <input id="work-email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="you@company.com" aria-invalid={Boolean(fields?.email) || undefined} aria-describedby="email-help" required />
+          <span className="form-help" id="email-help">{fields?.email ?? "You can also use a personal email address."}</span>
         </div>
         <div className="form-field">
           <label htmlFor="business-name">Business name *</label>
-          <input id="business-name" autoComplete="organization" maxLength={150} placeholder="Your business name" required />
+          <input id="business-name" name="businessName" autoComplete="organization" maxLength={160} placeholder="Your business name" aria-invalid={Boolean(fields?.businessName) || undefined} aria-describedby={fields?.businessName ? "business-error" : undefined} required />
+          {fields?.businessName && <span className="form-help" id="business-error">{fields.businessName}</span>}
         </div>
         <div className="form-field">
           <label htmlFor="team-size">Team size *</label>
-          <select id="team-size" defaultValue="" required>
+          <select id="team-size" name="teamSize" defaultValue="" aria-invalid={Boolean(fields?.teamSize) || undefined} aria-describedby={fields?.teamSize ? "team-error" : undefined} required>
             <option value="" disabled>Select team size</option>
-            {teamSizes.map((size) => <option key={size}>{size} employees</option>)}
+            {teamSizes.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
+          {fields?.teamSize && <span className="form-help" id="team-error">{fields.teamSize}</span>}
         </div>
         <div className="form-field">
           <label htmlFor="main-challenge">Main challenge *</label>
-          <textarea id="main-challenge" maxLength={2000} placeholder="Tell us what you’d like to improve." aria-describedby="challenge-help" required />
-          <span className="form-help" id="challenge-help">Please leave out confidential information.</span>
+          <textarea id="main-challenge" name="mainChallenge" minLength={10} maxLength={3000} placeholder="Tell us what you’d like to improve." aria-invalid={Boolean(fields?.mainChallenge) || undefined} aria-describedby="challenge-help" required />
+          <span className="form-help" id="challenge-help">{fields?.mainChallenge ?? "Please leave out confidential information."}</span>
         </div>
         <div className="form-field">
           <label htmlFor="website">Website (optional)</label>
-          <input id="website" type="url" autoComplete="url" maxLength={2048} placeholder="https://yourbusiness.com" />
+          <input id="website" name="website" type="url" autoComplete="url" maxLength={2048} placeholder="https://yourbusiness.com" aria-invalid={Boolean(fields?.website) || undefined} aria-describedby={fields?.website ? "website-error" : undefined} />
+          {fields?.website && <span className="form-help" id="website-error">{fields.website}</span>}
         </div>
       </fieldset>
-      <p className="form-help">See how this preview handles entries in the <Link href="/privacy" className="text-link">privacy notice</Link>.</p>
-      <button className="button" type="submit">Check sample form</button>
-      <p className="form-status" role="status">{checked ? "Your sample form passed validation. The entries stay in this tab." : ""}</p>
+      <p className="form-help">See how test entries are handled in the <Link href="/privacy" className="text-link">privacy notice</Link>.</p>
+      <button className="button" type="submit" disabled={status.state === "pending" || status.state === "saved"}>
+        {status.state === "pending" ? "Saving sample…" : databaseEnabled ? "Save sample request" : "Check sample form"}
+      </button>
+      <p className="form-status" role="status">{"message" in status ? status.message : ""}</p>
     </form>
   );
 }

@@ -12,6 +12,8 @@
   --color-accent: #27b9f5;
   --color-border: #dce3ed;
   --color-control-border: #64748b;
+  --color-error: #b42318;
+  --color-disabled: #e2e8f0;
   --color-inverse-text: #d9e7fa;
   --color-blue-tint: #e8f1ff;
   --radius-control: .5rem;
@@ -387,6 +389,13 @@ button, summary, select { cursor: pointer; }
   background-size: 1.125rem;
 }
 .consultation-form .button { margin-top: 1.125rem; }
+.consultation-form .button:disabled {
+  cursor: default;
+  border-color: var(--color-disabled);
+  background-color: var(--color-disabled);
+  color: var(--color-text-muted);
+}
+.form-field [aria-invalid="true"] { border-color: var(--color-error); }
 .form-status:not(:empty) { margin-top: .875rem; }
 .privacy-page, .not-found-page { min-height: 48vh; }
 

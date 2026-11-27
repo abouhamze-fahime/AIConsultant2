@@ -14,7 +14,7 @@ export default function PrivacyPage() {
           <h1>Privacy</h1>
           <p className="lead">This notice covers the AI Consultant design preview.</p>
           <h2>Consultation form</h2>
-          <p>The preview checks sample form entries in your browser tab. Use fictional contact details when you test it. A live consultation form and its privacy policy are pending review.</p>
+          <p>Use fictional contact details in the consultation preview. In Supabase test mode, sample entries are saved to the configured test database. In browser preview mode, entries stay in the current tab.</p>
           <ConsultationLink />
         </div>
       </div>

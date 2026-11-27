@@ -9,7 +9,7 @@ const { values } = parseArgs({
     port: { type: "string", short: "p" },
   },
 });
-const port = Number(values.port ?? process.env.PORT ?? 3001);
+const port = Number(values.port ?? process.env.PORT ?? 3000);
 const hostname = "127.0.0.1";
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {

@@ -47,3 +47,11 @@ Inter and Work Sans are bundled with their Open Font License notices under `src/
 - The 360 × 800 homepage showed the brand, audience, benefit and consultation action in the first screen. The mobile menu, Escape focus return, FAQ disclosures and photo loading passed. The Services CTA opened the form directly. Invalid fields blocked the sample check, and valid sample entries stayed in the browser.
 - [Desktop homepage](preview/home-desktop.png), [mobile homepage](preview/home-mobile.png), and [desktop Services](preview/services-desktop.png) show the local production build.
 - Production submission, notification recovery, live privacy review, real-device testing and representative-user acceptance remain outside the verified design preview.
+
+## Supabase test integration
+
+The consultation form supports database saves from the loopback site in `SITE_ENV=local`. The [migration](../supabase/migrations/20261127000100_consultation_workflow.sql) follows Document 13 for the consultation table, pending notification jobs and the atomic submission function. Notification dispatch and production rate limiting remain pending.
+
+The production build, ESLint and TypeScript passed. The migration ran in isolated PostgreSQL with Supabase roles. A local HTTP fixture drove the actual Next.js route and SDK against that database. It verified RLS and grants, request validation, a save and queue row in one transaction, duplicate retries, changed-payload conflicts and recovery after a lost response. An intentionally failed queue insert rolled back the request. Chrome submitted a fictional request through the form, displayed the saved state and produced one request and one job.
+
+After configuring `.env.local`, the development server on port 3000 returned HTTP 202 for a fictional submission. A separate Supabase read verified one matching row in `consultation_requests` and one in `notification_jobs`.
