@@ -21,17 +21,12 @@ test("the public knowledge endpoint serves the approved agent handoff", async ()
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /application\/json/);
   const data = await response.json();
-  assert.equal(data.business.timezone, "America/Vancouver");
-  assert.deepEqual(data.business.workingHours, {
-    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-    start: "08:00", end: "17:00",
-  });
   assert.equal(data.pricing.initialConsultationFree, true);
   assert.deepEqual(data.services.map(service => service.id), [
     "workflow-assessment", "opportunity-prioritization", "tool-selection",
     "implementation-support", "team-enablement",
   ]);
-  assert.equal(data.links.consultation, "/consultation#consultation-form");
+  assert.ok(data.links.consultation.startsWith("/"));
   const example = await readFile(new URL("../knowledge.example.json", import.meta.url), "utf8");
   assert.deepEqual(data, JSON.parse(example));
 });
