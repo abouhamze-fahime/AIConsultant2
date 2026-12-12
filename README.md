@@ -40,3 +40,20 @@ Review the privacy notice and identify who will check saved requests before coll
 The original handover is in [document](document). The [design preview notes](document/design-preview.md) record source decisions, generated photos and verification.
 
 [Desktop home preview](document/preview/home-desktop.png) · [Mobile home preview](document/preview/home-mobile.png) · [Services preview](document/preview/services-desktop.png)
+
+## Public chatbot knowledge
+
+GET `/api/public/knowledge` serves static JSON without authentication. Give
+`knowledge.example.json` to the agent developer. Resolve relative links against
+the website origin. Working hours are local to the supplied timezone and do
+not represent live appointment availability.
+
+Edit public hours, pricing and links in `src/content/business.ts`, service
+descriptions, process and general questions in `src/content/catalog.ts`, and
+service FAQs in `src/content/services.ts`. Shared labels live in
+`src/config/site.ts`. Keep service IDs stable and icons in `src/content/home.ts`.
+Only add approved public information. Omit unconfirmed details entirely.
+
+When publishing changes, bump the version in the route, update the example
+to match the reviewed response and run `node --test scripts/knowledge.test.mjs`.
+Rebuild and deploy the website to publish the new version.
