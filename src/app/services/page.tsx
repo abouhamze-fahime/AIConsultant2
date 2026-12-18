@@ -1,15 +1,20 @@
+import { published } from "@/content/published";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ConsultationCallout, ConsultationLink, ProcessSteps, Questions } from "@/components/sections/consulting";
-import { serviceOptions } from "@/content/home";
-import { examples, serviceQuestions } from "@/content/services";
+import { withIcons } from "@/content/home";
+import { examples } from "@/content/services";
 
 export const metadata: Metadata = {
   title: "Services and Process",
   description: "Explore workflow assessment, tool selection, and implementation support, and see how a practical AI consulting engagement can work.",
 };
 
-export default function ServicesPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ServicesPage() {
+  const { content } = await published();
+  const serviceOptions = withIcons(content.services);
   return (
     <>
       <section className="section subpage-hero">
@@ -69,7 +74,7 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      <Questions heading="Before you begin" items={serviceQuestions} />
+      <Questions heading="Before you begin" items={content.faq} />
       <ConsultationCallout title="Start with one business challenge" />
     </>
   );

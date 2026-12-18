@@ -1,0 +1,18 @@
+.desk {max-width: 960px; margin: 3rem auto; padding: 0 1.4rem; overflow-wrap: anywhere}
+.desk.login {max-width: 520px}
+.desk header,.desk nav,.desk .days {display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+.desk header {justify-content:space-between}
+.desk nav {border-block:1px solid #d5dfe2;padding:1rem 0;margin:1.5rem 0}
+.desk a,.desk header button {color:#116358;text-decoration:underline;text-underline-offset:4px}
+.desk [aria-current] {font-weight:700;color:#163043}
+.desk h1 {font-size:2rem;margin:1.3rem 0}
+.desk h3,.desk p {margin:.8rem 0;white-space:pre-wrap}
+.desk article,.desk fieldset,.desk .metrics a,.desk [role=status] {min-width:0;border:1px solid #ccdadd;background:#f6faf9;border-radius:14px;padding:1.25rem;margin:1rem 0}
+.desk legend,.desk label {font-weight:600}
+.desk label {display:block;margin:.8rem 0}
+.desk label::first-letter {text-transform:uppercase}
+.desk input:not([type=checkbox]),.desk textarea {display:block;width:100%;padding:.7rem;background:white;border:1px solid #96aeb6;border-radius:7px;margin-top:.35rem;font:inherit;font-weight:400}
+.desk input[type=checkbox] {margin-right:.5rem}
+.desk button {cursor:pointer}
+.desk .metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem}
+.desk .metrics strong {display:block;font-size:1.6rem}

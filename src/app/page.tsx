@@ -1,17 +1,22 @@
+import { published } from "@/content/published";
 import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ConsultationCallout, ConsultationLink, ProcessSteps, Questions } from "@/components/sections/consulting";
 import { consultationNote } from "@/config/site";
-import { businessProblems, founder, hero, questions, serviceOptions } from "@/content/home";
+import { businessProblems, founder, hero, withIcons } from "@/content/home";
 
 export const metadata: Metadata = {
   title: "Practical AI Consulting for Small Businesses",
   description: "Find where AI could help your team save time on routine work. Explore practical AI consulting for businesses with 5–50 employees.",
 };
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const { content } = await published();
+  const serviceOptions = withIcons(content.services);
   return (
     <>
       <section className="home-hero">
@@ -109,7 +114,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <Questions heading="Questions you may have" items={questions} />
+      <Questions heading="Questions you may have" items={content.faq.slice(0,5)} />
       <ConsultationCallout />
     </>
   );

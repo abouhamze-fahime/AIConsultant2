@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { URL } from "node:url";
+import process from "node:process";
 import test from "node:test";
 
 // Resolve the website's tsconfig alias when running outside Next.js.
@@ -14,6 +15,7 @@ registerHooks({
   },
 });
 
+process.env.SITE_KNOWLEDGE_DB = "false";
 const { GET } = await import("../src/app/api/public/knowledge/route.ts");
 
 test("the public knowledge endpoint serves the approved agent handoff", async () => {
@@ -29,4 +31,19 @@ test("the public knowledge endpoint serves the approved agent handoff", async ()
   assert.ok(data.links.consultation.startsWith("/"));
   const example = await readFile(new URL("../knowledge.example.json", import.meta.url), "utf8");
   assert.deepEqual(data, JSON.parse(example));
+});
+
+test("publication strips private fields and requires a complete price", async () => {
+  const { defaults, schema } = await import("../src/content/published.ts");
+  const parsed = schema.parse({ ...defaults, internal: "private",
+    business: { ...defaults.business, secret: "private" },
+    services: defaults.services.map(service => ({ ...service, draft: "private" })),
+  });
+  assert.deepEqual(parsed, defaults);
+  assert.equal(schema.safeParse({ ...defaults, pricing: {
+    ...defaults.pricing, approximateHourlyRate: 50,
+  } }).success, false);
+  assert.equal(schema.safeParse({ ...defaults, links: {
+    ...defaults.links, booking: "javascript:alert(1)",
+  } }).success, false);
 });

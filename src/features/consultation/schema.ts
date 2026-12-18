@@ -45,8 +45,16 @@ export const consultationSchema = z.strictObject({
     .pipe(lengthBetween(1, 2048).refine(isWebsite).nullable()),
 });
 
+export const chatSchema = consultationSchema.extend({
+  source: z.literal("chat"), consent: z.literal(true), language: z.string().max(48),
+  tools: singleLine.pipe(z.string().max(300)).default(""),
+  goal: singleLine.pipe(z.string().max(300)).default(""),
+  budget: singleLine.pipe(z.string().max(300)).default(""),
+  timeline: singleLine.pipe(z.string().max(300)).default(""),
+});
+
 export type ConsultationInput = z.input<typeof consultationSchema>;
-export type NormalizedConsultation = z.output<typeof consultationSchema>;
+export type NormalizedConsultation = z.output<typeof consultationSchema> | z.output<typeof chatSchema>;
 
 export const fieldMessages = {
   name: "Enter your name using 120 characters or fewer.",

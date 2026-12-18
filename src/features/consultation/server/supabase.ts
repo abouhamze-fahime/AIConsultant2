@@ -82,11 +82,16 @@ export async function saveConsultation(
   }
 
   const { name, email, businessName, teamSize, mainChallenge, website } = input;
+  const context = "source" in input ? {
+    language:input.language,tools:input.tools,goal:input.goal,budget:input.budget,timeline:input.timeline,
+    notice:"chat-v1", consent:input.consent,
+  } : null;
   const fingerprint = createHash("sha256")
-    .update(JSON.stringify(["consultation-v1", name, email, businessName, teamSize, mainChallenge, website]))
+    .update(JSON.stringify(["consultation-v1", name, email, businessName, teamSize, mainChallenge, website, ...(context ? [context] : [])]))
     .digest("hex");
 
-  const { data, error } = await supabase.rpc("save_consultation_request", {
+  const { data, error } = await supabase.rpc(context ? "save_chat_request" : "save_consultation_request", {
+    ...(context ? {p_context:context} : {}),
     p_name: name,
     p_email: email,
     p_business_name: businessName,
@@ -105,5 +110,5 @@ export async function saveConsultation(
     return { status: "unconfirmed" } as const;
   }
 
-  return { status: "saved", duplicate: row.outcome === "duplicate_same_payload" } as const;
+  return { status: "saved", requestId: row.request_id, duplicate: row.outcome === "duplicate_same_payload" } as const;
 }

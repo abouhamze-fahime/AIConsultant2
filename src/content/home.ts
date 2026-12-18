@@ -1,4 +1,4 @@
-import { services } from "./catalog";
+import type { Content } from "./published";
 export { processSteps, questions } from "./catalog";
 import {
   ClipboardCheck,
@@ -42,17 +42,17 @@ export const businessProblems = [
   },
 ];
 
-const serviceIcons = {
+const serviceIcons = new Map(Object.entries({
   "workflow-assessment": Workflow,
   "opportunity-prioritization": ListChecks,
   "tool-selection": Settings2,
   "implementation-support": Wrench,
   "team-enablement": Presentation,
-};
+}));
 
-export const serviceOptions = services.map(service => ({
+export const withIcons = (services: Content["services"]) => services.map(service => ({
   ...service,
-  icon: serviceIcons[service.id],
+  icon: serviceIcons.get(service.id) ?? Workflow,
 }));
 
 export const founder = {

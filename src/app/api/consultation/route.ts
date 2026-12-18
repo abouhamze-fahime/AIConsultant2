@@ -1,4 +1,6 @@
-import { consultationSchema, fieldMessages } from "@/features/consultation/schema";
+import { after } from "next/server";
+import { prepareDraft } from "@/features/admin/intelligence";
+import { chatSchema, consultationSchema, fieldMessages } from "@/features/consultation/schema";
 import { getConsultationConfig, saveConsultation } from "@/features/consultation/server/supabase";
 
 export const runtime = "nodejs";
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
   if (body.status === "too-large") return respond({ status: "invalid", message: "The request is too large." }, 413);
   if (body.status !== "parsed") return respond({ status: "invalid", message: "The request contains invalid JSON." }, 400);
 
-  const input = consultationSchema.safeParse(body.value);
+  const input = (body.value && typeof body.value === "object" && "source" in body.value && body.value.source === "chat" ? chatSchema : consultationSchema).safeParse(body.value);
   if (!input.success) {
     const fields = Object.fromEntries(input.error.issues.flatMap(({ path: [field] }) => (
       typeof field === "string" && Object.hasOwn(fieldMessages, field)
@@ -82,6 +84,9 @@ export async function POST(request: Request) {
     // Nginx overwrites this header before forwarding to the loopback listener.
     const result = await saveConsultation(config, input.data, key, request.headers.get("x-consultation-client-ip"));
     if (result.status === "saved") {
+      if ("source" in input.data && !result.duplicate && process.env.AI_ENABLED==="true") {
+        after(async()=>{ await prepareDraft(result.requestId); });
+      }
       return respond({
         ok: true,
         status: "saved",

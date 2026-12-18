@@ -41,19 +41,31 @@ The original handover is in [document](document). The [design preview notes](doc
 
 [Desktop home preview](document/preview/home-desktop.png) · [Mobile home preview](document/preview/home-mobile.png) · [Services preview](document/preview/services-desktop.png)
 
+## Admin setup
+
+1. Apply the SQL files in `supabase/migrations` in timestamp order to the intended Supabase project. Apply only missing migrations. See [assistant activation](ASSISTANT.md) for the five migrations following the original admin setup. Back up existing data before deploying changes.
+2. In Supabase Authentication, disable public signups for this private staff project and create or select your email/password user. Copy the user UUID from Users. There is no website signup or default password.
+3. Put your existing site and Supabase settings in **AIConsultant2/.env.local** alongside package.json. Add `ADMIN_USER_IDS=your-user-uuid` and `SITE_KNOWLEDGE_DB=true`. Multiple staff UUIDs may be comma separated. Keep the service key server-only. Configure equivalent production environment variables with HTTPS and production rate limiting. Restrict login traffic at the reverse proxy.
+4. Restart with `npm run dev` and open http://127.0.0.1:3000/admin/login. If Turbopack cannot start, run `npx next dev --webpack -H 127.0.0.1`. Sign in with the Supabase user's email and password. Sessions last at most one hour. Remove a UUID and restart to revoke staff access.
+
+The dashboard lists customer requests. Open a request to write or approve a reply. Approval saves a record only. Queue the approved copy separately. Configure delivery, drafts and anonymized gaps using [assistant activation](ASSISTANT.md). Booking synchronization requires an external scheduler. Dashboard counts include resolved gaps, while the gaps list shows only open questions.
+
 ## Public chatbot knowledge
 
-GET `/api/public/knowledge` serves static JSON without authentication. Give
+GET `/api/public/knowledge` serves public JSON without authentication. Give
 `knowledge.example.json` to the agent developer. Resolve relative links against
 the website origin. Working hours are local to the supplied timezone and do
 not represent live appointment availability.
 
-Edit public hours, pricing and links in `src/content/business.ts`, service
-descriptions, process and general questions in `src/content/catalog.ts`, and
-service FAQs in `src/content/services.ts`. Shared labels live in
-`src/config/site.ts`. Keep service IDs stable and icons in `src/content/home.ts`.
-Only add approved public information. Omit unconfirmed details entirely.
+Until first publication or when database publishing is off, the site uses
+`src/content/business.ts`, `catalog.ts`, `services.ts` and `src/config/site.ts`.
+The first publish copies the editable defaults to a single revision in
+`site_knowledge`. Later edits replace that revision only if it is still current.
+Keep service IDs stable. Process steps and the free introduction remain code-defined.
+Only publish approved information. A public address, contact details, HTTPS booking URL
+and approximate rate with currency are optional. The homepage shows the first
+five FAQs. Services shows the entire list.
 
-When publishing changes, bump the version in the route, update the example
-to match the reviewed response and run `node --test scripts/knowledge.test.mjs`.
-Rebuild and deploy the website to publish the new version.
+Run `npm test` to compare defaults with the handoff example. After a production build,
+run `node scripts/admin-smoke.mjs` to exercise login and publishing with local fixtures.
+This requires a free loopback port 39147 and does not apply or validate SQL.

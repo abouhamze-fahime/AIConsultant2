@@ -17,6 +17,9 @@ export default async function PrivacyPage() {
         <div className="reading-width">
           <h1>Privacy</h1>
           {!live && <p className="lead">This notice covers the AI Consultant design preview.</p>}
+          <h2>AI assistant</h2>
+          <p>Chat sends your question and browser time zone to our assistant. A temporary session cookie helps connect follow-up questions. The assistant uses published information. When enabled, OpenAI processes question text and recent context for guidance. Online searches use general product topics. Avoid submitting identifying information in chat. Please leave out personal or confidential details.</p>
+          <p>Chat sessions normally expire after 30 minutes. We keep anonymous topic counts and usage records. When you confirm a request, we store your details and edited summary in Supabase for expert review. OpenAI may help prepare an assessment. Resend handles email when enabled. Our default retention is 12 months after closure for requests and 12 months for usage, anonymous topics and email history.</p>
           <h2>Consultation form</h2>
           {live ? (
             <>
