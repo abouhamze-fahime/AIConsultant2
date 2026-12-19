@@ -73,7 +73,7 @@ export async function Controls({ section }: { section: string }) {
         Month to date, including outstanding reservations ·{" "}
         {usage == null ? "Unavailable" : "USD " + (Number(usage) / 100).toFixed(2)}
       </p>
-      <p>Model · {process.env.AI_ENABLED === "true" ? process.env.OPENAI_MODEL : "Local answers only"}</p>
+      <p>Model · {process.env.AI_ENABLED === "true" ? "Configured on agent" : "Local answers only"}</p>
       <label>
         Business rules
         <textarea name="rules" maxLength={2000} rows={6} defaultValue={s.rules} />

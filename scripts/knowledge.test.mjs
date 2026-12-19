@@ -47,3 +47,23 @@ test("publication strips private fields and requires a complete price", async ()
     ...defaults.links, booking: "javascript:alert(1)",
   } }).success, false);
 });
+
+test("loopback aliases are limited to local mode and the configured port", async () => {
+  const { matchesSiteOrigin } = await import("../src/config/site-origin.ts");
+  const previous = process.env.SITE_ENV;
+  const site = "http://127.0.0.1:3000";
+  const alias = "http://localhost:3000";
+  try {
+    process.env.SITE_ENV = "local";
+    assert.ok(matchesSiteOrigin(alias, site));
+    assert.ok(matchesSiteOrigin(site, alias));
+    for (const origin of [null, "http://localhost:4000", "https://localhost:3000", "http://localhost.example:3000"])
+      assert.equal(matchesSiteOrigin(origin, site), false);
+    process.env.SITE_ENV = "production";
+    assert.equal(matchesSiteOrigin(alias, site), false);
+    assert.ok(matchesSiteOrigin(site, site));
+  } finally {
+    if (previous === undefined) delete process.env.SITE_ENV;
+    else process.env.SITE_ENV = previous;
+  }
+});

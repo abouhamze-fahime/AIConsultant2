@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { published, schema } from "@/content/published";
+import { published, schema, validBooking } from "@/content/published";
 import { allowed, cookieName, ready, requireAdmin } from "./auth";
 import { database } from "./db";
 
@@ -41,14 +41,17 @@ export async function publish(form: FormData) {
       phone: value("phone"), address: value("address"),
       workingHours: { days: form.getAll("days"), start: value("start"), end: value("end") },
     };
+    next.policies = { visits: value("visits"), security: value("security") };
+    const url = value("booking");
+    if (url && !validBooking(url)) redirect(path + "?status=invalid");
     next.links = { ...content.links, booking: value("booking") };
   } else if (section === "pricing") {
     next.pricing = {
-      ...content.pricing, approximateHourlyRate: value("rate") ? Number(value("rate")) : undefined,
+      ...content.pricing, maintenance: value("maintenance"), approximateHourlyRate: value("rate") ? Number(value("rate")) : undefined,
       currency: value("currency")?.toUpperCase(),
     };
   } else {
-    const keys = section === "services" ? ["id","title","description","activity","outcome"] : ["question","answer"];
+    const keys = section === "services" ? ["id","title","description","activity","outcome","price","category"] : ["question","answer"];
     next[section] = Array.from({ length: content[section].length + 1 }, (_, i) => i)
       .filter(i => !form.has("remove-" + i))
       .map(i => Object.fromEntries(keys.map(key => [key, value(key + i)])))

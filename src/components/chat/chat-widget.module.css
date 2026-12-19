@@ -150,3 +150,22 @@
   width: 100%;
   border-radius: 0.5rem;
 }
+.panel .schedule {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+.schedule label {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.schedule input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.panel .schedule button {
+  width: auto;
+  padding: 0 0.65rem;
+  border-radius: 0.7rem;
+}

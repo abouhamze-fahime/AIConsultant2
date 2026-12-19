@@ -1,3 +1,4 @@
+import { AnswerSources } from "@/features/admin/answer-sources";
 import { Controls } from "@/features/admin/controls";
 import { draft } from "@/features/admin/library";
 import Link from "next/link";
@@ -23,13 +24,14 @@ const sections = {
   pricing: "Pricing",
   faq: "FAQs",
   "ai-usage": "AI usage",
+  "answer-sources": "Answer sources",
   passages: "Document passages",
   notifications: "Notification jobs",
   "rate-limits": "Rate limits",
 };
 const messages = {
   failed: "Unable to complete that action. Check your details and configuration.",
-  invalid: "Nothing published. Check required fields, unique IDs, working hours and currency.",
+  invalid: "Nothing published. Check required fields, unique IDs and chat topics, scheduling URL, working hours and currency.",
   conflict: "Nothing published. Reload and check for other edits or database errors.",
   saved: "Changes saved.",
   approved: "Reply approved and saved. No email was sent.",
@@ -348,7 +350,7 @@ export default async function Admin({
       </nav>
       <h1>{sections[section as keyof typeof sections]}</h1>
       {message}
-      {["business", "services", "pricing", "faq"].includes(section) ? (
+      {section === "answer-sources" ? <AnswerSources /> : ["business", "services", "pricing", "faq"].includes(section) ? (
         <Editor section={section} />
       ) : ["documents", "ai-settings"].includes(section) ? (
         <Controls section={section} />

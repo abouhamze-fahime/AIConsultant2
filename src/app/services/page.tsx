@@ -38,11 +38,12 @@ export default async function ServicesPage() {
             <p>What makes sense depends on your current workflow, the information available and the outcome you want to achieve.</p>
           </div>
           <div className="service-list">
-            {serviceOptions.map(({ title, icon: Icon, activity, outcome }) => (
+            {serviceOptions.map(({ title, icon: Icon, activity, outcome, price }) => (
               <article className="service-row" key={title}>
                 <div className="service-row-title"><span className="card-icon"><Icon size={22} aria-hidden="true" /></span><h3>{title}</h3></div>
                 <div>
                   <p>{activity}</p>
+                  {price && <p><strong>Pricing.</strong> {price}</p>}
                   <p><strong>Possible outcome.</strong> {outcome}</p>
                 </div>
               </article>

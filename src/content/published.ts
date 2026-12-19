@@ -9,15 +9,32 @@ const hours = z.object({
   start: z.iso.time({ precision: -1 }),
   end: z.iso.time({ precision: -1 }),
 }).refine(value => value.start < value.end && new Set(value.days).size === value.days.length);
+export function validBooking(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password &&
+      !/(^|\.)openai\.com\.?$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+export const categories = ["website", "chatbot", "automation", "training", "marketing", "video"] as const;
 export const schema = z.object({
   business: z.object({
     name: text, timezone: z.literal("America/Vancouver"), workingHours: hours,
     email: z.email().optional(), phone: text.optional(), address: text.optional(),
   }),
+  policies: z.object({ visits: text.optional(), security: text.optional() }).optional(),
   services: z.array(z.object({
+    category: z.enum(categories).optional(), price: text.optional(),
     id: z.string().regex(/^[a-z0-9-]{1,80}$/), title: text, description: text, activity: text, outcome: text,
-  })).min(1).max(100).refine(rows => new Set(rows.map(row => row.id)).size === rows.length),
+  })).min(1).max(100).refine(rows => new Set(rows.map(row => row.id)).size === rows.length)
+    .refine(rows => {
+      const topics = rows.flatMap(row => row.category ? [row.category] : []);
+      return new Set(topics).size === topics.length;
+    }),
   pricing: z.object({
+    maintenance: text.optional(),
     initialConsultationFree: z.literal(true), note: text,
     approximateHourlyRate: z.number().positive().optional(),
     currency: z.string().regex(/^[A-Z]{3}$/).optional(),
@@ -40,6 +57,7 @@ export async function published() {
     if (error) throw new Error("Published knowledge unavailable");
     if (data) {
       content = schema.parse(data.content);
+      if (content.links.booking && !validBooking(content.links.booking)) delete content.links.booking;
       revision = data.revision;
     }
   }

@@ -1,3 +1,4 @@
+import { matchesSiteOrigin } from "@/config/site-origin";
 import { after } from "next/server";
 import { prepareDraft } from "@/features/admin/intelligence";
 import { chatSchema, consultationSchema, fieldMessages } from "@/features/consultation/schema";
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
   const config = getConsultationConfig();
   const unavailable = "The consultation service is temporarily unavailable. Please try again.";
   if (!config) return respond({ status: "unavailable", message: unavailable }, 503);
-  if (request.headers.get("origin") !== config.origin) {
+  if (!matchesSiteOrigin(request.headers.get("origin"), config.origin)) {
     const message = config.mode === "local"
       ? `Open ${config.origin}/consultation in your browser and try again.`
       : "Open the consultation form at the site’s configured address and try again.";

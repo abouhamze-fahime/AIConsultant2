@@ -10,16 +10,19 @@ import styles from "./chat-widget.module.css";
 
 type Turn = {
   user?: boolean;
+  outOfScope?: boolean;
   text: string;
   contact?: boolean;
   sources?: { url: string; title: string }[];
   booking?: string;
+  meeting?: { step: "pick" | "result"; time?: string };
 };
 
 export function ChatWidget() {
   const [intake, setIntake] = useState(false);
   const pathname = usePathname();
   const [turns, setTurns] = useState<Turn[]>([]);
+  const meeting = turns.at(-1)?.meeting;
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const log = useRef<HTMLDivElement>(null);
@@ -42,9 +45,10 @@ export function ChatWidget() {
   }, [turns]);
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
 
-  async function send(event: FormEvent) {
+  async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const message = draft.trim();
+    const selected = new FormData(event.currentTarget).get("meetingTime");
+    const message = typeof selected === "string" ? selected.replace("T", " ") : draft.trim();
     if (!message || pending) return;
     setTurns((old) => [...old, { user: true, text: message }]);
     setDraft("");
@@ -64,6 +68,8 @@ export function ChatWidget() {
           text: data.reply + (data.summary ? "\n\n" + data.summary : ""),
           contact: data.actions.includes("contact") && !data.booking,
           booking: data.booking,
+          meeting: data.meeting,
+          outOfScope: data.outOfScope,
           sources: data.sources,
         },
       ]);
@@ -143,22 +149,31 @@ export function ChatWidget() {
               ))}
               {pending && <p>Looking that up…</p>}
             </div>
+            {meeting?.step === "pick" && !pending && (
+              <form className={styles.schedule} onSubmit={send} key={turns.length}>
+                <label>
+                  Date and time in Vancouver
+                  <input type="datetime-local" name="meetingTime" required defaultValue={meeting.time?.replace(" ", "T")} />
+                </label>
+                <button type="submit">Check time</button>
+              </form>
+            )}
             <form onSubmit={send}>
               <input
                 ref={input}
                 aria-label="Your question"
                 placeholder="Ask a question…"
                 value={draft}
-                maxLength={4000}
+                maxLength={5000}
                 onChange={(event) => setDraft(event.target.value)}
               />
               <button aria-label="Send question" disabled={pending || !draft.trim()}>
                 <Send size={19} />
               </button>
             </form>
-            <button className={styles.review} onClick={() => setIntake(true)}>
+            {!meeting && !turns.at(-1)?.contact && !turns.at(-1)?.outOfScope && <button className={styles.review} onClick={() => setIntake(true)}>
               Request expert review →
-            </button>
+            </button>}
           </>
         )}
         <small>

@@ -1,6 +1,6 @@
 # Activate the assistant
 
-The website owns Supabase, OpenAI billing and Resend. The separate Node agent owns discovery, channel routing and temporary sessions. Changes are local until deployed. Do not put credentials in the chat, source files or public environment variables.
+The website manages content and Resend. The Node agent owns OpenAI calls, discovery, channel routing and temporary sessions. Both servers use Supabase. Changes are local until deployed. Do not put credentials in the chat, source files or public environment variables.
 
 ## 1. Upgrade the database before using the new admin pages
 
@@ -14,15 +14,15 @@ Back up the intended project. Apply only missing SQL files in Supabase SQL Edito
 4. [Documents](supabase/migrations/20261212000500_documents.sql) enables vector in extensions and creates restricted document tables.
 5. [Spending](supabase/migrations/20261212000600_spend.sql) reports monthly estimated charges and outstanding reservations.
 
-Use Node 24, run npm ci in AIConsultant2, and keep the existing .env.local. Add new entries from .env.example, starting with ASSISTANT_SETTINGS=true. Maintain SITE_KNOWLEDGE_DB=true and leave external switches off. Restart npm run dev. Use the exact SITE_URL. The sibling agent starts automatically when CHAT_AGENT_URL is blank.
+Use Node 24, run npm ci in AIConsultant2, and keep the existing .env.local. Add new entries from .env.example, starting with ASSISTANT_SETTINGS=true. Maintain SITE_KNOWLEDGE_DB=true and leave external switches off. Restart npm run dev. Use the exact SITE_URL. Start the agent separately with npm start in chatbot-backend and configure CHAT_AGENT_URL and CHAT_AGENT_SECRET.
 
 Try Request expert review in the widget. Edit the visitor text before confirming. The form goes directly to the website. Contact fields bypass the model. Confirm one entry in /admin/requests and two pending records in /admin/emails. Ordinary chat messages are not saved as consultation requests. The browser prefill is an editable excerpt of visitor turns, not an AI summary. Do not use genuine customer addresses for tests.
 
 ## 2. OpenAI and sources
 
-Set OPENAI_API_KEY and OPENAI_MODEL for a model supporting Responses and web search. Set conservative input and output USD prices per million tokens from your account's pricing. Set EMBED_USD_PER_M for text-embedding-3-small, and SEARCH_MAX_CENTS for the maximum additional search charge per call. Missing settings disable corresponding calls. Use provider spending controls as a second safeguard. The USD 30 internal monthly limit uses estimated ceilings and rounds up each request to a cent. Actual invoices may differ. Errors retain reservations through month-end.
+On the agent only, set OPENAI_API_KEY and OPENAI_MODEL for a model supporting Responses and web search. Set conservative input and output USD prices per million tokens from your account's pricing. Set EMBED_USD_PER_M for text-embedding-3-small, and SEARCH_MAX_CENTS for the maximum additional search charge per call. Missing settings disable corresponding calls. Use provider spending controls as a second safeguard. The USD 30 internal monthly limit uses estimated ceilings and rounds up each request to a cent. Actual invoices may differ. Errors retain reservations through month-end.
 
-Enable AI_ENABLED after reviewing data processing and notice wording. Restart. Use /admin/ai-settings to edit rules, limits and retention. New confirmed chat requests attempt an English private draft after the save. Staff can retry from the request page. The draft must be reviewed and approved separately. Never paste secrets into business rules.
+Enable AI_ENABLED on the agent for paid calls and on the website for automatic drafts after reviewing data processing and notice wording. Restart. Use /admin/ai-settings to edit rules, limits and retention. New confirmed chat requests attempt an English private draft after the save. Staff can retry from the request page. The draft must be reviewed and approved separately. Never paste secrets into business rules.
 
 In /admin/documents upload trusted text PDFs, DOCX, Markdown or plain text, or paste public page text. Check the extraction before approving. Text only, no OCR or automatic site crawling. Enable DOCUMENT_SEARCH to retrieve approved passages. Remove outdated entries before replacing them. Each indexing or retrieval call can incur costs.
 
@@ -58,3 +58,11 @@ The optional poller uses [Telegram getUpdates](https://core.telegram.org/bots/ap
 Run npm test, npm run lint, npm run typecheck and npm run build -- --webpack. Then run node scripts/admin-smoke.mjs and node scripts/chat-smoke.mjs with the sibling project present. Run node --test ../chatbot-backend/src/agent.test.mjs. Use scripts/verify-assistant.sql only in a disposable, empty database after all migrations. Never run this fixture against real customer data.
 
 Before public deployment check a real test email, a paid model response with a citation, retrieval after document removal, a Telegram turn, Supabase permissions, provider costs and retention schedules. To pause external operations stop the mail worker and Telegram poller, disable AI_ENABLED, WEB_SEARCH and DOCUMENT_SEARCH and restart. Keep the form and existing SQL data in place.
+
+## Chat business facts and source review
+
+- In /admin/business, leave the booking URL empty to use in-chat availability checks. The website ignores legacy OpenAI platform links. Saving this section without a URL clears the old value. Add approved on-site terms and security statements here. All fields are public.
+- In /admin/services, enter a service title, scope, outcome and optional pricing wording including currency, unit and limits. Assign each chat topic at most once to match common English questions. Other services match by full title. Published service pricing appears on /services. Adding a chat topic is an explicit statement that the business offers the service.
+- In /admin/pricing, set the approximate consulting rate and currency together. Use the maintenance field for approved ongoing fees and coverage. Leave unconfirmed terms empty. The agent can quote published fields directly. Free-form model answers still reject currency amounts.
+- In /admin/answer-sources, review up to 100 recent replies per agent process. Restarting clears this history. References are relative to the published knowledge version, and FAQ numbers begin at 1. AI keys are model-reported and limited to supplied facts. Empty references can indicate a template, missing information or no model attribution. This is diagnostic information, not a transcript or a durable audit record. Keep the bearer-authenticated /v1/answer-sources endpoint private.
+- Restart the agent after changing its code. The separate agent supports private Google OAuth settings as described in ../chatbot-backend/README.md. Never put Google credentials in published settings.

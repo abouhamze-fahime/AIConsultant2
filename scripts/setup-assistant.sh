@@ -270,44 +270,10 @@ open_url "$site/admin/emails"
 warn "Keep workers off. Exclude test entries before ever starting delivery."
 confirm "One matching request and two pending emails?" || stop_setup "Investigate intake before enabling AI."
 
-stage "Optional OpenAI setup"
-if confirm "Configure a test API key and model now?"; then
-  step "Stop the dev server before continuing."
-  pause "Press Enter once stopped."
-  open_url https://platform.openai.com/api-keys
-  step "Select the test project. Create a new secret key and copy it directly into this hidden prompt."
-  ask_secret OPENAI_API_KEY "Project key"
-  [[ "$OPENAI_API_KEY" =~ ^sk-[A-Za-z0-9_-]+$ ]] || stop_setup "Check the key format."
-  open_url https://developers.openai.com/api/docs/models
-  ask OPENAI_MODEL "Model ID supporting Responses"
-  [[ "$OPENAI_MODEL" =~ ^[a-zA-Z0-9._-]+$ ]] || stop_setup "Invalid model ID."
-  open_url https://openai.com/api/pricing/
-  step "Verify your tier and model. Use upper bounds in USD per million tokens, including uncached input."
-  ask INPUT_USD_PER_M "Input rate"
-  ask OUTPUT_USD_PER_M "Output rate"
-  for rate in "$INPUT_USD_PER_M" "$OUTPUT_USD_PER_M"; do
-    [[ "$rate" =~ ^[0-9]+([.][0-9]+)?$ && "$rate" =~ [1-9] ]] || stop_setup "Enter positive decimal rates."
-  done
-  confirm "Save these four values locally with AI still off?" || exit 1
-  write_env OPENAI_API_KEY "$OPENAI_API_KEY"
-  write_env OPENAI_MODEL "$OPENAI_MODEL"
-  write_env INPUT_USD_PER_M "$INPUT_USD_PER_M"
-  write_env OUTPUT_USD_PER_M "$OUTPUT_USD_PER_M"
-  warn "After restart, chat and private drafts can send data to OpenAI and incur charges."
-  if confirm "Reviewed privacy notice, provider limits and prices, and enable paid test calls?"; then
-    write_env AI_ENABLED true
-  fi
-fi
-# Bash 3.2 treats empty arrays as unset under nounset in finish.
 set +u
 finish
-if [[ "$AI_ENABLED" == true ]]; then
-  say "Restart npm run dev -- --port $port and ask how to automate invoice entry using synthetic data."
-  say "Check $site/admin/ai-settings for usage. To pause, set AI_ENABLED=false and restart."
-else
-  say "AI remains disabled. Restart the dev server if stopped."
-fi
-say "Mail, web search and document search remain disabled."
+say "Configure the separate agent and set CHAT_AGENT_URL and CHAT_AGENT_SECRET on the website."
+say "Enable AI_ENABLED on the website for automatic drafts after configuring the agent."
 }
 
 run_wizard "$@"; exit

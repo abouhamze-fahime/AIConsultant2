@@ -27,13 +27,14 @@ const app = spawn(
   },
 );
 let cookie = "";
-async function ask(message) {
+async function ask(message, expectedStatus = 200) {
   const response = await globalThis.fetch(origin + "/api/chat", {
     method: "POST",
     headers: { origin, cookie, "Content-Type": "application/json" },
     body: JSON.stringify({ message }),
   });
-  assert.equal(response.status, 200);
+  assert.equal(response.status, expectedStatus);
+  if (!response.ok) return;
   cookie = response.headers.get("set-cookie").split(";")[0];
   return (await response.json()).reply;
 }
@@ -47,8 +48,11 @@ try {
   assert.match(await ask("What time are you open?"), /Vancouver/);
   assert.match(await ask("Do you offer free consultations?"), /free/);
   assert.match(await ask("Do you work on weekends?"), /Friday/);
-  assert.match(await ask("How do I book a meeting?"), /consultation form/);
+  assert.match(await ask("How do I book a meeting?"), /What date and time/);
   assert.match(await ask("Where can I find you?"), /reach us/);
+  const longMessage = "What are your working hours?".padEnd(5000, "!");
+  assert.match(await ask(longMessage), /Vancouver/);
+  await ask(longMessage + "!", 422);
 } finally {
   app.kill();
   agent.close();

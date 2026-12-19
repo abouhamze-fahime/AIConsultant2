@@ -1,16 +1,22 @@
+import { matchesSiteOrigin } from "@/config/site-origin";
 import { createHmac, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { published } from "@/content/published";
 
 const requestSchema = z.object({
-  message: z.string().trim().min(1).max(4000),
+  message: z.string().trim().min(1).max(5000),
   timezone: z.string().max(80).optional(),
 }).strict();
 const responseSchema = z.object({
   reply: z.string().trim().min(1).max(24000),
   actions: z.array(z.enum(["book","review","contact"])).max(3),
   sources:z.array(z.object({url:z.url({protocol:/^https$/}),title:z.string()})).max(5).optional(),
+  outOfScope: z.boolean().optional(),
+  meeting: z.object({
+    step: z.enum(["pick", "result"]),
+    time: z.string().regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/).optional(),
+  }).optional(),
   summary: z.string().min(10).max(3000).optional(),
   knowledge_version: z.string().nullable(),
 });
@@ -20,7 +26,7 @@ const limits = new Map<string,{until:number,count:number}>();
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (!origin || origin !== (process.env.SITE_URL || request.nextUrl.origin)) return fail(403);
+  if (!matchesSiteOrigin(origin, process.env.SITE_URL || request.nextUrl.origin)) return fail(403);
   const secret = process.env.CHAT_AGENT_SECRET;
   const url = process.env.CHAT_AGENT_URL;
   if (!url || !secret || secret.length < 32) return fail(503);
@@ -46,7 +52,7 @@ export async function POST(request: NextRequest) {
       method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(60000),
       headers:{"Content-Type":"application/json",Authorization:"Bearer "+secret,
         "X-Visitor-Session":visitor,"Idempotency-Key":randomUUID()},
-      body:JSON.stringify({...parsed.data,conversation_id}),
+      body:JSON.stringify({...parsed.data,conversation_id,webBooking:true}),
     });
     if (!upstream.ok) return fail(upstream.status === 429 ? 429 : 503);
     const result = responseSchema.parse(await upstream.json());
